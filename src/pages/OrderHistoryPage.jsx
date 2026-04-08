@@ -22,7 +22,7 @@ export default function OrderHistoryPage() {
             <p className="mt-1 text-sm">Trạng thái: <span className="font-medium uppercase">{order.status || "pending"}</span></p>
           </div>
         ))}
-        {!orders.length && <p className="text-sm text-slate-500">Ban chua co don hang nao.</p>}
+        {!orders.length && <p className="text-sm text-slate-500">Bạn chưa có đơn hàng nào.</p>}
       </div>
     </section>
   );

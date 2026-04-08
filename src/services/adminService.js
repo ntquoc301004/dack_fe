@@ -15,6 +15,16 @@ export const adminService = {
   getBooks() {
     return apiClient.get("/books");
   },
+  async getBook(id) {
+    try {
+      return await apiClient.get(`/books/${id}`);
+    } catch (error) {
+      if (error?.response?.status === 404) {
+        return apiClient.get(`/admin/books/${id}`);
+      }
+      throw error;
+    }
+  },
   createBook(payload) {
     return apiClient.post("/books", payload);
   },

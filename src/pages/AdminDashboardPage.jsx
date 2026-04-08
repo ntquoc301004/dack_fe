@@ -1,4 +1,4 @@
-import { BookOpen, LayoutDashboard, Package, ShoppingBag, Users } from "lucide-react";
+import { BookOpen, LayoutDashboard, MessageCircle, Package, ShoppingBag, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -25,19 +25,6 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState({});
-  const [bookForm, setBookForm] = useState({
-    title: "",
-    author: "",
-    price: "",
-    stock: "",
-    categoryId: "",
-    image: "",
-    description: "",
-    language: "",
-    publisher: "",
-    publishedYear: "",
-  });
-  const [editingBookId, setEditingBookId] = useState(null);
   const [bookKeyword, setBookKeyword] = useState("");
   const [categoryName, setCategoryName] = useState("");
 
@@ -100,75 +87,12 @@ export default function AdminDashboardPage() {
   );
   const topBooks = useMemo(() => books.slice(0, 6), [books]);
 
-  const resetBookForm = () => {
-    setBookForm({
-      title: "",
-      author: "",
-      price: "",
-      stock: "",
-      categoryId: "",
-      image: "",
-      description: "",
-      language: "",
-      publisher: "",
-      publishedYear: "",
-    });
-    setEditingBookId(null);
-  };
-
-  const handleSaveBook = async (e) => {
-    e.preventDefault();
-    try {
-      if (!bookForm.title || !bookForm.author || !bookForm.price || !bookForm.stock) {
-        toast.error("Vui long nhap day du thong tin bat buoc");
-        return;
-      }
-
-      const payload = {
-        ...bookForm,
-        price: Number(bookForm.price),
-        stock: Number(bookForm.stock),
-        publishedYear: bookForm.publishedYear ? Number(bookForm.publishedYear) : undefined,
-        thumbnail: bookForm.image || undefined,
-        category: bookForm.categoryId || undefined,
-      };
-
-      if (editingBookId) {
-        await adminService.updateBook(editingBookId, payload);
-        toast.success("Cap nhat sach thanh cong");
-      } else {
-        await adminService.createBook(payload);
-        toast.success("Them sach thanh cong");
-      }
-      resetBookForm();
-      await refreshBooks();
-    } catch (error) {
-      const message = error?.response?.data?.message || "Them sach that bai. Kiem tra token/quyen va du lieu.";
-      toast.error(message);
-    }
-  };
 
   const handleDeleteBook = async (id) => {
     if (!window.confirm("Ban chac chan muon xoa sach?")) return;
     await adminService.deleteBook(id);
     toast.success("Da xoa sach");
     await refreshBooks();
-  };
-
-  const handleEditBook = (book) => {
-    setEditingBookId(book._id || book.id);
-    setBookForm({
-      title: book.title || "",
-      author: book.author || "",
-      price: String(book.price ?? ""),
-      stock: String(book.stock ?? ""),
-      categoryId: book.categoryId?._id || book.categoryId || "",
-      image: book.image || book.thumbnail || "",
-      description: book.description || "",
-      language: book.language || "",
-      publisher: book.publisher || "",
-      publishedYear: String(book.publishedYear || ""),
-    });
   };
 
   const handleCreateCategory = async (e) => {
@@ -240,6 +164,12 @@ export default function AdminDashboardPage() {
             <button onClick={() => setActiveTab("orders")} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left ${activeTab==="orders"?"bg-rose-50 font-semibold text-rose-600":"hover:bg-slate-100 dark:hover:bg-slate-700"}`}>
               <Package size={16} /> Quan ly don hang
             </button>
+            <button
+              onClick={() => navigate("/admin/chats")}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-700"
+            >
+              <MessageCircle size={16} /> Chat khach hang
+            </button>
             <Link className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-700" to="/">
               <BookOpen size={16} /> Store Home
             </Link>
@@ -305,70 +235,78 @@ export default function AdminDashboardPage() {
           )}
 
           {activeTab === "books" && (
-            <section className="rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
-              <h2 className="mb-3 text-lg font-semibold">Quan ly sach</h2>
-              <form onSubmit={handleSaveBook} className="mb-4 grid gap-2 md:grid-cols-4">
-                <input value={bookForm.title} onChange={(e) => setBookForm((p) => ({ ...p, title: e.target.value }))} placeholder="Ten sach *" className="rounded border p-2" required />
-                <input value={bookForm.author} onChange={(e) => setBookForm((p) => ({ ...p, author: e.target.value }))} placeholder="Tac gia *" className="rounded border p-2" required />
-                <input type="number" value={bookForm.price} onChange={(e) => setBookForm((p) => ({ ...p, price: e.target.value }))} placeholder="Gia *" className="rounded border p-2" required />
-                <input type="number" value={bookForm.stock} onChange={(e) => setBookForm((p) => ({ ...p, stock: e.target.value }))} placeholder="Ton kho *" className="rounded border p-2" required />
-                <select value={bookForm.categoryId} onChange={(e) => setBookForm((p) => ({ ...p, categoryId: e.target.value }))} className="rounded border p-2">
-                  <option value="">Chon danh muc</option>
-                  {categories.map((cat) => (
-                    <option key={cat._id || cat.id} value={cat._id || cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-                <input value={bookForm.publisher} onChange={(e) => setBookForm((p) => ({ ...p, publisher: e.target.value }))} placeholder="Nha xuat ban" className="rounded border p-2" />
-                <input value={bookForm.language} onChange={(e) => setBookForm((p) => ({ ...p, language: e.target.value }))} placeholder="Ngon ngu" className="rounded border p-2" />
-                <input type="number" value={bookForm.publishedYear} onChange={(e) => setBookForm((p) => ({ ...p, publishedYear: e.target.value }))} placeholder="Nam xuat ban" className="rounded border p-2" />
-                <input value={bookForm.image} onChange={(e) => setBookForm((p) => ({ ...p, image: e.target.value }))} placeholder="Image URL" className="rounded border p-2 md:col-span-2" />
-                <input value={bookForm.description} onChange={(e) => setBookForm((p) => ({ ...p, description: e.target.value }))} placeholder="Mo ta ngan" className="rounded border p-2 md:col-span-2" />
-                <div className="flex gap-2 md:col-span-4">
-                  <button type="submit" className="rounded bg-rose-600 px-3 py-2 text-white">{editingBookId ? "Luu cap nhat" : "Them sach"}</button>
-                  {editingBookId && (
-                    <button type="button" onClick={resetBookForm} className="rounded border px-3 py-2">
-                      Huy sua
-                    </button>
-                  )}
+            <section className="rounded-2xl bg-[#e9e6f2] p-5 shadow-sm dark:bg-slate-800">
+              <h2 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Quản lý sách</h2>
+              <p className="mt-1 text-sm text-slate-500">Xin chào admin, chào mừng trở lại</p>
+
+              <div className="mt-5 rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 px-4 py-3 dark:bg-slate-800">
+                  <div>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">Danh sách sách</p>
+                    <p className="text-xs text-slate-500">Thêm, sửa hoặc xóa đầu sách trong cửa hàng</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin/books/new")}
+                    className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                  >
+                    + Thêm sách
+                  </button>
                 </div>
-              </form>
-              <input
-                value={bookKeyword}
-                onChange={(e) => setBookKeyword(e.target.value)}
-                placeholder="Tim sach theo ten/tac gia..."
-                className="mb-3 w-full max-w-sm rounded border p-2"
-              />
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead><tr className="border-b"><th className="p-2 text-left">Sach</th><th className="p-2 text-left">Danh muc</th><th className="p-2 text-left">Gia</th><th className="p-2 text-left">Ton</th><th className="p-2 text-left">Chi tiet</th><th className="p-2 text-left">Action</th></tr></thead>
-                  <tbody>
-                    {filteredBooks.map((book) => (
-                      <tr key={book._id || book.id} className="border-b">
-                        <td className="p-2">
-                          <div className="flex items-center gap-2">
-                            <img src={book.image || book.thumbnail || "https://via.placeholder.com/36x48?text=B"} alt={book.title} className="h-12 w-9 rounded object-cover" />
-                            <div>
-                              <p className="font-medium">{book.title}</p>
-                              <p className="text-xs text-slate-500">{book.author || "-"}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-2">{book.categoryId?.name || "-"}</td>
-                        <td className="p-2">{formatPrice(book.price)}</td>
-                        <td className="p-2">{book.stock || 0}</td>
-                        <td className="p-2 text-xs text-slate-500">{book.publisher || "-"} / {book.publishedYear || "-"}</td>
-                        <td className="p-2">
-                          <div className="flex gap-2">
-                            <button onClick={() => handleEditBook(book)} className="rounded bg-blue-100 px-2 py-1 text-blue-700">Sua</button>
-                            <button onClick={() => handleDeleteBook(book._id || book.id)} className="rounded bg-red-100 px-2 py-1 text-red-700">Xoa</button>
-                          </div>
-                        </td>
+
+                <input
+                  value={bookKeyword}
+                  onChange={(e) => setBookKeyword(e.target.value)}
+                  placeholder="Tìm sách theo tên/tác giả..."
+                  className="mb-3 w-full max-w-sm rounded-lg border p-2 dark:border-slate-600 dark:bg-slate-900"
+                />
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <table className="min-w-full text-sm">
+                    <thead className="bg-slate-100 text-xs uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <tr className="border-b dark:border-slate-700">
+                        <th className="p-3 text-left">Hình ảnh</th>
+                        <th className="p-3 text-left">Tên sách</th>
+                        <th className="p-3 text-left">Tác giả</th>
+                        <th className="p-3 text-left">Danh mục</th>
+                        <th className="p-3 text-left">Giá</th>
+                        <th className="p-3 text-left">Tồn kho</th>
+                        <th className="p-3 text-left">Thao tác</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="bg-white dark:bg-slate-900">
+                      {filteredBooks.map((book) => (
+                        <tr key={book._id || book.id} className="border-b border-slate-100 dark:border-slate-800">
+                          <td className="p-3">
+                            <img
+                              src={book.image || book.thumbnail || "https://via.placeholder.com/42x56?text=B"}
+                              alt={book.title}
+                              className="h-14 w-10 rounded object-cover"
+                            />
+                          </td>
+                          <td className="p-3 font-medium">{book.title}</td>
+                          <td className="p-3 text-slate-600 dark:text-slate-300">{book.author || "-"}</td>
+                          <td className="p-3 text-slate-600 dark:text-slate-300">{book.categoryId?.name || "-"}</td>
+                          <td className="p-3">{formatPrice(book.price)}</td>
+                          <td className="p-3">{book.stock || 0}</td>
+                          <td className="p-3">
+                            <div className="flex gap-2">
+                              <button type="button" onClick={() => navigate(`/admin/books/${book._id || book.id}/edit`)} className="rounded-lg bg-indigo-100 px-2.5 py-1 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300">Sửa</button>
+                              <button type="button" onClick={() => handleDeleteBook(book._id || book.id)} className="rounded-lg bg-indigo-600 px-2.5 py-1 text-white hover:bg-indigo-700">Xóa</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {!filteredBooks.length && (
+                        <tr>
+                          <td colSpan={7} className="p-4 text-center text-slate-500">
+                            Chưa có dữ liệu sách.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
           )}
